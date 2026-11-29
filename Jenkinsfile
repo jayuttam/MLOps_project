@@ -32,19 +32,23 @@ stage('Install Dependencies') {
 }
 
 
-        stage('Unit Tests') {
-            steps {
-                sh '''
-                    if find backend/tests -type f \
-                        \\( -name 'test_*.py' -o -name '*_test.py' \\) \
-                        -print -quit | grep -q .; then
-                        backend/.venv-ci/bin/python -m pytest backend/tests -v
-                    else
-                        echo "No Python test files found; skipping."
-                    fi
-                '''
-            }
-        }
+        
+stage('Unit Tests') {
+    steps {
+        sh '''
+            if find backend/tests -type f \
+                \\( -name 'test_*.py' -o -name '*_test.py' \\) \
+                -print -quit | grep -q .; then
+
+                PYTHONPATH=backend backend/.venv-ci/bin/python \
+                    -m pytest backend/tests -v
+            else
+                echo "No Python test files found; skipping."
+            fi
+        '''
+    }
+}
+
 
         stage('Docker Build') {
             steps {
