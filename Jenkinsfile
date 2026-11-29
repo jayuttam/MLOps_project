@@ -14,16 +14,23 @@ pipeline {
             }
         }
 
-        stage('Install Dependencies') {
-            steps {
-                sh '''
-                    python3 -m venv backend/.venv-ci
-                    backend/.venv-ci/bin/pip install --upgrade pip
-                    backend/.venv-ci/bin/pip install -r backend/requirements.txt
-                    backend/.venv-ci/bin/pip install pytest
-                '''
-            }
-        }
+
+stage('Install Dependencies') {
+    steps {
+        sh '''
+            python3 -m venv backend/.venv-ci
+
+            backend/.venv-ci/bin/pip install --upgrade pip
+
+            backend/.venv-ci/bin/pip install \
+                -r backend/requirements.txt
+
+            backend/.venv-ci/bin/pip install \
+                pytest httpx
+        '''
+    }
+}
+
 
         stage('Unit Tests') {
             steps {
