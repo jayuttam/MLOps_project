@@ -2,6 +2,10 @@
 pipeline {
     agent any
 
+    environment {
+        DOCKER_IMAGE = 'jayuttam/career_ai'
+    }
+
     stages {
         stage('Checkout') {
             steps {
@@ -10,27 +14,46 @@ pipeline {
             }
         }
 
-        stage('Check Build Environment') {
+        stage('Install Dependencies') {
             steps {
                 sh '''
-                    echo "=== Operating System ==="
-                    uname -a
+                    python3 -m venv backend/.venv-ci
+                    backend/.venv-ci/bin/pip install --upgrade pip
+                    backend/.venv-ci/bin/pip install -r backend/requirements.txt
+                    backend/.venv-ci/bin/pip install pytest
+                '''
+            }
+        }
 
-                    echo "=== Python ==="
-                    python3 --version || true
+        stage('Unit Tests') {
+            steps {
+                sh '''
+                    if find backend/tests -type f \
+                        \\( -name 'test_*.py' -o -name '*_test.py' \\) \
+                        -print -quit | grep -q .; then
+                        backend/.venv-ci/bin/python -m pytest backend/tests -v
+                    else
+                        echo "No Python test files found; skipping."
+                    fi
+                '''
+            }
+        }
 
-                    echo "=== pip ==="
-                    pip3 --version || true
+        stage('Docker Build') {
+            steps {
+                sh '''
+                    docker build \
+                        -t ${DOCKER_IMAGE}:${BUILD_NUMBER} \
+                        -t ${DOCKER_IMAGE}:latest .
+                '''
+            }
+        }
 
-                    echo "=== Docker ==="
-                    docker --version || true
-
-                    echo "=== Trivy ==="
-                    trivy --version || true
-
-                    echo "=== Project Files ==="
-                    ls -la
-                    ls -la backend || true
+        stage('Verify Docker Image') {
+            steps {
+                sh '''
+                    docker image inspect ${DOCKER_IMAGE}:${BUILD_NUMBER}
+                    echo "Docker image built successfully!"
                 '''
             }
         }
@@ -38,10 +61,10 @@ pipeline {
 
     post {
         success {
-            echo 'Jenkins checkout and environment check completed.'
+            echo 'CareerAI CI pipeline completed successfully!'
         }
         failure {
-            echo 'Build failed. Check Console Output.'
+            echo 'Pipeline failed. Check Console Output.'
         }
         always {
             echo 'Pipeline execution finished.'
