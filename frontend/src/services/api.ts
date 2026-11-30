@@ -5,12 +5,17 @@ import type {
   PredictionResponse,
 } from "../types/student";
 
+// Use relative API URL so requests go to the same EC2 server
 const api = axios.create({
-  baseURL: "http://127.0.0.1:8000/api",
+  baseURL: "/api",
   headers: {
     "Content-Type": "application/json",
   },
 });
+
+// ================================
+// Placement Prediction API
+// ================================
 
 export const predictPlacement = async (
   student: StudentInput
